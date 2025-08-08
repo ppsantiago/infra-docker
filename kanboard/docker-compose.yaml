@@ -1,0 +1,22 @@
+services:
+  kanboard:
+      image: kanboard/kanboard:latest
+      container_name: kanboard
+      restart: always
+      ports:
+        - "8081:80"
+      volumes:
+        - ./kanboard_data:/var/www/app/data
+        - ./kanboard_plugins:/var/www/app/plugins 
+      environment:
+        - DB_DRIVER=sqlite
+        - DB_FILENAME=/var/www/app/data/db.sqlite
+        - PLUGIN_INSTALLER=true 
+      networks:
+        - full-net
+volumes:
+  kanboard_data:
+  kanboard_plugins:
+
+networks:
+  full-net:

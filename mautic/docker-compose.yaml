@@ -1,0 +1,61 @@
+services:
+
+  mauticdb:
+    image: mariadb:10.6
+    container_name: mautic_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MAUTIC_DB_NAME}
+      MYSQL_USER: ${MAUTIC_DB_USER}
+      MYSQL_PASSWORD: ${MAUTIC_DB_PASSWORD}
+    volumes:
+      - mautic_db_data:/var/lib/mysql
+    networks:
+      - full-net
+
+  mautic:
+    container_name: mautic_app
+    image: mautic/mautic:5.2-apache
+    restart: always
+    ports:
+      - "8080:80"
+    environment:
+      - MAUTIC_DB_HOST=mauticdb
+      - MAUTIC_DB_USER=${MAUTIC_DB_USER}
+      - MAUTIC_DB_PASSWORD=${MAUTIC_DB_PASSWORD}
+      - MAUTIC_DB_NAME=${MAUTIC_DB_NAME}
+      - MAUTIC_MAILER_DSN=${MAUTIC_MAILER_DSN}
+      - MAUTIC_TRUSTED_PROXIES=["127.0.0.1", "localhost", "mautic_app"]
+    volumes:
+      - mautic_app_data:/var/www/html
+      - ./plugins/AmazonSesBundle:/var/www/html/plugins/AmazonSes
+    depends_on:
+      - mauticdb
+    networks:
+      - full-net
+
+  mautic-cron:
+    container_name: mautic_cron
+    image: mautic/mautic:5.2-apache
+    restart: always
+    environment:
+      - MAUTIC_DB_HOST=mauticdb
+      - MAUTIC_DB_USER=${MAUTIC_DB_USER}
+      - MAUTIC_DB_PASSWORD=${MAUTIC_DB_PASSWORD}
+      - MAUTIC_DB_NAME=${MAUTIC_DB_NAME}
+      - TZ=America/Argentina/Buenos_Aires
+    command: /bin/sh -c "while true; do su www-data -s /bin/bash -c '/usr/local/bin/php /var/www/html/bin/console mautic:segments:update'; su www-data -s /bin/bash -c '/usr/local/bin/php /var/www/html/bin/console mautic:campaigns:update'; su www-data -s /bin/bash -c '/usr/local/bin/php /var/www/html/bin/console mautic:campaigns:trigger'; sleep 15m; done"
+    depends_on:
+      - mautic
+    volumes:
+      - ./mautic_app_data:/var/www/html
+    networks:
+    - full-net
+
+volumes:
+  mautic_db_data:
+  mautic_app_data:
+    
+networks:
+  full-net:

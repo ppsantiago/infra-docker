@@ -1,0 +1,9 @@
+.env
+SSL/nginx/certs
+SSL/nginx/acme
+SSL/nginx/html
+SSL/nginx/vhost.d
+mautic/plugins
+mautic/mautic_app_data
+kanboard/data
+kanboard/plugins
